@@ -1,0 +1,73 @@
+﻿@page
+@model FlightOps.Pages.TrackModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Track Flight";
+}
+
+<h2 class="mb-4">Track Flight</h2>
+
+<form method="get" class="d-flex gap-2 mb-4">
+    <input name="flightNumber"
+           value="@Model.SearchInput"
+           class="form-control w-auto"
+           placeholder="Enter Flight Number (GF007, 007, 7...)" />
+    <button type="submit" class="btn btn-primary">
+        <i class="fa-solid fa-magnifying-glass"></i> Search
+    </button>
+</form>
+
+@if (string.IsNullOrWhiteSpace(Model.SearchInput))
+{
+    <div class="alert alert-info">Enter a flight number to begin tracking.</div>
+}
+else if (!Model.Flights.Any())
+{
+    <div class="alert alert-warning">
+        No flights found matching <strong>@Model.SearchInput</strong>.
+    </div>
+}
+else
+{
+    <h4 class="mb-3">Matching Flights</h4>
+
+    <div class="list-group mb-4">
+        @foreach (var f in Model.Flights)
+        {
+            <a class="list-group-item list-group-item-action"
+               href="/Track?flightNumber=@f.FlightNumber">
+                <strong>@f.FlightNumber</strong>
+                — @f.DepartureAirport → @f.ArrivalAirport
+                <div class="small text-muted">
+                    Dep: @f.ScheduledDeparture?.ToString("dd MMM HH:mm")
+                </div>
+            </a>
+        }
+    </div>
+
+    @if (Model.Flights.Count == 1)
+    {
+        var f = Model.Flights.First();
+
+        <div class="card p-4 shadow-sm">
+            <h4 class="mb-3">@f.FlightNumber — @f.DepartureAirport → @f.ArrivalAirport</h4>
+
+            <p><strong>Status:</strong> <span class="badge @(
+                f.Status switch {
+                    "Arrived" => "bg-success text-white",
+                    "Departed" => "bg-info text-white",
+                    "Delayed" => "bg-warning",
+                    "Cancelled" => "bg-danger text-white",
+                    _ => "bg-secondary text-white"
+                })">@f.Status</span>
+            </p>
+
+            <p><strong>Scheduled Departure:</strong> @f.ScheduledDeparture?.ToString("dd-MMM-yyyy HH:mm")</p>
+            <p><strong>Scheduled Arrival:</strong> @f.ScheduledArrival?.ToString("dd-MMM-yyyy HH:mm")</p>
+            <p><strong>Actual Departure:</strong> @(f.ActualDeparture?.ToString("dd-MMM-yyyy HH:mm") ?? "-")</p>
+            <p><strong>Actual Arrival:</strong> @(f.ActualArrival?.ToString("dd-MMM-yyyy HH:mm") ?? "-")</p>
+            <p><strong>Delay:</strong> @(f.DelayMinutes ?? 0) min</p>
+            <p><strong>Remarks:</strong> @(f.Remarks ?? "N/A")</p>
+        </div>
+    }
+}

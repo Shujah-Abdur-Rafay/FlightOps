@@ -1,0 +1,186 @@
+﻿@page
+@model FlightOps.Pages.FlightsModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Flights";
+}
+
+<h2 class="mb-4">All Flights - Live Operations View</h2>
+
+<div class="row g-2 mb-3">
+    <div class="col-md-3">
+        <input id="searchFlight" class="form-control" placeholder="Search Flight Number..." />
+    </div>
+    <div class="col-md-3">
+        <select id="departureFilter" class="form-select">
+            <option value="">All Departure Airports</option>
+            <option>BAH</option>
+            <option>LHR</option>
+            <option>DXB</option>
+            <option>FRA</option>
+            <option>CDG</option>
+            <option>CAI</option>
+            <option>MNL</option>
+            <option>DEL</option>
+            <option>BKK</option>
+            <option>BOM</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select id="arrivalFilter" class="form-select">
+            <option value="">All Arrival Airports</option>
+            <option>BAH</option>
+            <option>LHR</option>
+            <option>DXB</option>
+            <option>FRA</option>
+            <option>CDG</option>
+            <option>CAI</option>
+            <option>MNL</option>
+            <option>DEL</option>
+            <option>BKK</option>
+            <option>BOM</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select id="statusFilter" class="form-select">
+            <option value="">All Statuses</option>
+            <option>Scheduled</option>
+            <option>Departed</option>
+            <option>Arrived</option>
+            <option>Delayed</option>
+            <option>Cancelled</option>
+        </select>
+    </div>
+    <div class="col-md-1">
+        <button id="btnFilter" class="btn btn-primary w-100">
+            <i class="fa-solid fa-filter"></i>
+        </button>
+    </div>
+</div>
+
+<style>
+    /* highlight row on hover */
+    tr:hover {
+        background-color: #eef3ff;
+        transition: 0.2s;
+    }
+</style>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle" id="flightsTable">
+        <thead class="table-dark">
+            <tr>
+                <th>Flight</th>
+                <th>Route</th>
+                <th>Sched. Departure</th>
+                <th>Sched. Arrival</th>
+                <th>Delay</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var f in Model.Flights)
+            {
+                var statusClass = f.Status switch
+                {
+                    "Arrived" => "bg-success text-white",
+                    "Departed" => "bg-info text-white",
+                    "Delayed" => "bg-warning",
+                    "Cancelled" => "bg-danger text-white",
+                    _ => "bg-secondary text-white"
+                };
+
+                <tr onclick="window.location='/Track?flightNumber=@f.FlightNumber'" style="cursor:pointer;">
+                    <td><strong>@f.FlightNumber</strong></td>
+                    <td>@f.DepartureAirport → @f.ArrivalAirport</td>
+                    <td>@(f.ScheduledDeparture?.ToString("dd-MMM HH:mm"))</td>
+                    <td>@(f.ScheduledArrival?.ToString("dd-MMM HH:mm"))</td>
+                    <td>@(f.DelayMinutes ?? 0) min</td>
+                    <td><span class="badge @statusClass">@f.Status</span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        const apiUrl = '/api/flights';
+        const tbody = document.querySelector('#flightsTable tbody');
+        const btn = document.getElementById('btnFilter');
+        let allFlights = [];
+
+        async function loadFlights() {
+            try {
+                const res = await fetch(apiUrl);
+                const data = await res.json();
+                allFlights = data;
+                renderFlights(allFlights);
+            } catch (err) {
+                console.error('Failed to load flights', err);
+            }
+        }
+
+        function renderFlights(flights) {
+            tbody.innerHTML = '';
+            if (!flights || flights.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">No flights found.</td></tr>`;
+                return;
+            }
+
+            flights.forEach(f => {
+                const badge =
+                    f.status === 'Arrived' ? 'bg-success text-white' :
+                    f.status === 'Departed' ? 'bg-info text-white' :
+                    f.status === 'Delayed' ? 'bg-warning' :
+                    f.status === 'Cancelled' ? 'bg-danger text-white' :
+                    'bg-secondary text-white';
+
+                const tr = document.createElement('tr');
+                tr.style.cursor = "pointer";
+                tr.onclick = () => window.location = `/Track?flightNumber=${f.flightNumber}`;
+
+                tr.innerHTML = `
+                    <td><strong>${f.flightNumber}</strong></td>
+                    <td>${f.departureAirport ?? ''} → ${f.arrivalAirport ?? ''}</td>
+                    <td>${formatDate(f.scheduledDeparture)}</td>
+                    <td>${formatDate(f.scheduledArrival)}</td>
+                    <td>${f.delayMinutes ?? 0} min</td>
+                    <td><span class="badge ${badge}">${f.status ?? ''}</span></td>`;
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const d = new Date(dateStr);
+            return d.toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+        }
+
+        function applyFilters() {
+            const search = document.getElementById('searchFlight').value.trim().toLowerCase();
+            const dep = document.getElementById('departureFilter').value;
+            const arr = document.getElementById('arrivalFilter').value;
+            const status = document.getElementById('statusFilter').value;
+
+            let filtered = allFlights;
+
+            if (dep) filtered = filtered.filter(f => f.departureAirport === dep);
+            if (arr) filtered = filtered.filter(f => f.arrivalAirport === arr);
+            if (status) filtered = filtered.filter(f => f.status === status);
+            if (search) filtered = filtered.filter(f => f.flightNumber.toLowerCase().includes(search));
+
+            renderFlights(filtered);
+        }
+
+        loadFlights();
+
+        btn.addEventListener('click', e => {
+            e.preventDefault();
+            applyFilters();
+        });
+
+        setInterval(loadFlights, 30000);
+    </script>
+}

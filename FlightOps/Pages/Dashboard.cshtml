@@ -1,0 +1,246 @@
+﻿@page
+@model FlightOps.Pages.DashboardModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Dashboard";
+}
+
+<h2 class="mb-4">Flight Operations Dashboard</h2>
+
+<form method="get">
+    <button type="submit" class="btn btn-outline-primary mb-3">
+        <i class="fa-solid fa-rotate-right"></i> Refresh Now
+    </button>
+</form>
+
+@if (Model.Overview == null)
+{
+    <div class="alert alert-info">Loading live data...</div>
+}
+else
+{
+    <!-- KPI Metric Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="metric-card metric-blue">
+                <i class="fa-solid fa-plane fa-2x mb-2"></i>
+                <div>Total Flights</div>
+                <h2>@Model.Overview.TotalFlights</h2>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card metric-gold">
+                <i class="fa-solid fa-clock fa-2x mb-2"></i>
+                <div>Delayed Flights</div>
+                <h2>@Model.Overview.DelayedFlights</h2>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card metric-green">
+                <i class="fa-solid fa-plane-departure fa-2x mb-2"></i>
+                <div>Active Aircrafts</div>
+                <h2>@Model.Overview.ActiveAircrafts</h2>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card metric-red">
+                <i class="fa-solid fa-gauge-high fa-2x mb-2"></i>
+                <div>On-Time Performance</div>
+                <h2>@Model.Overview.OnTimePerformance</h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card p-4 mb-4">
+                <h5 class="mb-3"><i class="fa-solid fa-triangle-exclamation me-2 text-danger"></i>Disruptions by Type</h5>
+                <canvas id="chartDisruptions" height="120"></canvas>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card p-4 mb-4">
+                <h5 class="mb-3"><i class="fa-solid fa-route me-2 text-primary"></i>Flights by Route</h5>
+                <canvas id="chartRoutes" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🔔 Live Operations Alerts Panel -->
+    <div class="card p-4 border-warning mb-4 shadow-sm">
+        <h5 class="mb-3 text-dark fw-bold">
+            <i class="fa-solid fa-bell text-warning me-2"></i>Recent Operations Alerts
+        </h5>
+        <div id="dashboardAlerts">
+            <div class="text-center text-muted">Loading live alerts...</div>
+        </div>
+    </div>
+
+    <script>
+        // === Chart: Disruptions by Type ===
+        const ctxD = document.getElementById('chartDisruptions').getContext('2d');
+        new Chart(ctxD, {
+            type: 'pie',
+            data: {
+                labels: @Html.Raw(Json.Serialize(Model.DisruptionsByType.Select(d => d.Type))),
+                datasets: [{
+                    label: 'Disruptions',
+                    data: @Html.Raw(Json.Serialize(Model.DisruptionsByType.Select(d => d.Count))),
+                    backgroundColor: ['#004080','#0074D9','#FF851B','#FF4136','#2ECC40']
+                }]
+            },
+            options: { plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // === Chart: Flights by Route ===
+        const ctxR = document.getElementById('chartRoutes').getContext('2d');
+        new Chart(ctxR, {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(Json.Serialize(Model.RouteCounts.Select(r => r.Route))),
+                datasets: [{
+                    label: 'Flights',
+                    data: @Html.Raw(Json.Serialize(Model.RouteCounts.Select(r => r.Count))),
+                    backgroundColor: '#003366'
+                }]
+            },
+            options: { plugins: { legend: { display: false } } }
+        });
+
+        // === 🟡 Dashboard Alerts Loader ===
+        async function loadDashboardAlerts() {
+            try {
+                const response = await fetch('/api/Disruptions');
+                const data = await response.json();
+                const active = data.filter(d => d.severity && d.severity !== "Resolved").slice(0, 5);
+
+                if (active.length === 0) {
+                    document.getElementById('dashboardAlerts').innerHTML =
+                        '<div class="alert alert-success text-center mb-0">No active disruptions at the moment ✅</div>';
+                    return;
+                }
+
+                const html = active.map(a => `
+                    <div class="alert alert-warning mb-3 p-3 border border-warning rounded">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-bold">${a.flightNumber ?? 'N/A'} – ${a.type}</div>
+                                <div><small>${a.description}</small></div>
+                                <div><strong>Severity:</strong> ${a.severity}</div>
+                                <div><strong>Reported:</strong> ${new Date(a.reportedAt).toLocaleString()}</div>
+                            </div>
+                            <button class="btn btn-sm btn-outline-dark ms-3" onclick="acknowledgeAlert(${a.disruptionId})">
+                                <i class="fa-solid fa-check"></i> Acknowledge
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                document.getElementById('dashboardAlerts').innerHTML = html;
+            } catch (err) {
+                document.getElementById('dashboardAlerts').innerHTML =
+                    '<div class="alert alert-danger text-center">Failed to load alerts.</div>';
+                console.error(err);
+            }
+        }
+
+        // Reuse the same acknowledge function from layout
+        async function acknowledgeAlert(id) {
+            try {
+                await fetch(`/api/Disruptions/${id}/acknowledge`, { method: 'PUT' });
+                loadDashboardAlerts();
+            } catch (err) {
+                console.error('Error acknowledging alert:', err);
+            }
+        }
+
+        loadDashboardAlerts();
+        setInterval(loadDashboardAlerts, 60000);
+    </script>
+}
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+
+    <script>
+        let pieChart, routeChart; // ✅ global charts
+
+        window.addEventListener('load', () => {
+            // === Chart: Disruptions by Type ===
+            const ctxD = document.getElementById('chartDisruptions').getContext('2d');
+            pieChart = new Chart(ctxD, {
+                type: 'pie',
+                data: {
+                    labels: @Html.Raw(Json.Serialize(Model.DisruptionsByType.Select(d => d.Type))),
+                    datasets: [{
+                        label: 'Disruptions',
+                        data: @Html.Raw(Json.Serialize(Model.DisruptionsByType.Select(d => d.Count))),
+                        backgroundColor: ['#004080','#0074D9','#FF851B','#FF4136','#2ECC40']
+                    }]
+                },
+                options: { plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // === Chart: Flights by Route ===
+            const ctxR = document.getElementById('chartRoutes').getContext('2d');
+            routeChart = new Chart(ctxR, {
+                type: 'bar',
+                data: {
+                    labels: @Html.Raw(Json.Serialize(Model.RouteCounts.Select(r => r.Route))),
+                    datasets: [{
+                        label: 'Flights',
+                        data: @Html.Raw(Json.Serialize(Model.RouteCounts.Select(r => r.Count))),
+                        backgroundColor: '#003366'
+                    }]
+                },
+                options: { plugins: { legend: { display: false } } }
+            });
+
+            // === Start SignalR after charts are ready ===
+            startSignalR();
+        });
+
+        function startSignalR() {
+            const connection = new signalR.HubConnectionBuilder()
+                .withUrl("/hubs/flightops")
+                .configureLogging(signalR.LogLevel.Information)
+                .build();
+
+            connection.on("ReceiveDashboardUpdate", (data) => {
+                console.log("📡 Live dashboard update:", data);
+
+                // Update KPI cards
+                document.querySelector(".metric-blue h2").textContent = data.totalFlights;
+                document.querySelector(".metric-gold h2").textContent = data.delayedFlights;
+                document.querySelector(".metric-green h2").textContent = data.activeAircraft;
+                document.querySelector(".metric-red h2").textContent = data.onTimePerformance.toFixed(2) + "%";
+
+                // ✅ Update charts only if defined
+                if (typeof pieChart !== "undefined" && pieChart) {
+                    pieChart.data.labels = Object.keys(data.disruptionsByType);
+                    pieChart.data.datasets[0].data = Object.values(data.disruptionsByType);
+                    pieChart.update();
+                }
+
+                if (typeof routeChart !== "undefined" && routeChart) {
+                    routeChart.data.labels = Object.keys(data.flightsByRoute);
+                    routeChart.data.datasets[0].data = Object.values(data.flightsByRoute);
+                    routeChart.update();
+                }
+            });
+
+            async function start() {
+                try {
+                    await connection.start();
+                    console.log("✅ Connected to FlightOps live updates");
+                } catch (err) {
+                    console.error("❌ SignalR connection failed:", err);
+                    setTimeout(start, 5000);
+                }
+            }
+
+            connection.onclose(start);
+            start();
+        }
+    </script>
+}

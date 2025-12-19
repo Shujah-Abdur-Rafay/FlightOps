@@ -35,6 +35,7 @@ else
         @foreach (var f in Model.Flights)
         {
             <a class="list-group-item list-group-item-action"
+               style="background: var(--bg-card); color: var(--text-main); border-color: var(--border-color);"
                href="/Track?flightNumber=@f.FlightNumber">
                 <strong>@f.FlightNumber</strong>
                 — @f.DepartureAirport → @f.ArrivalAirport

@@ -3,52 +3,32 @@ using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 
-namespace FlightOps.Security;
-
-public class ApiKeyAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+namespace FlightOps.Security
 {
-    private readonly IConfiguration _config;
-
-    public ApiKeyAuthHandler(
-        IOptionsMonitor<AuthenticationSchemeOptions> options,
-        ILoggerFactory logger,
-        UrlEncoder encoder,
-        ISystemClock clock,
-        IConfiguration config)
-        : base(options, logger, encoder, clock)
+    public class ApiKeyAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
     {
-        _config = config;
-    }
-
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
-    {
-        if (!Request.Headers.TryGetValue("X-Api-Key", out var value))
-            return Task.FromResult(AuthenticateResult.NoResult());
-
-        var key = value.ToString();
-
-        var adminKey = _config["ApiKeys:Admin"];
-        var guestKey = _config["ApiKeys:Guest"];
-
-        string? role = key switch
+        public ApiKeyAuthHandler(
+            IOptionsMonitor<AuthenticationSchemeOptions> options,
+            ILoggerFactory logger,
+            UrlEncoder encoder)
+            : base(options, logger, encoder)
         {
-            var k when k == adminKey => "Admin",
-            var k when k == guestKey => "Guest",
-            _ => null
-        };
+        }
 
-        if (role == null)
-            return Task.FromResult(AuthenticateResult.Fail("Invalid API Key"));
-
-        var claims = new[]
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
-            new Claim(ClaimTypes.Role, role)
-        };
+            if (!Request.Headers.TryGetValue("X-API-KEY", out var key))
+                return Task.FromResult(AuthenticateResult.Fail("Missing API Key"));
 
-        var identity = new ClaimsIdentity(claims, Scheme.Name);
-        var principal = new ClaimsPrincipal(identity);
-        var ticket = new AuthenticationTicket(principal, Scheme.Name);
+            if (key != "dev-key")
+                return Task.FromResult(AuthenticateResult.Fail("Invalid API Key"));
 
-        return Task.FromResult(AuthenticateResult.Success(ticket));
+            var claims = new[] { new Claim(ClaimTypes.Name, "ApiUser") };
+            var identity = new ClaimsIdentity(claims, Scheme.Name);
+            var principal = new ClaimsPrincipal(identity);
+            var ticket = new AuthenticationTicket(principal, Scheme.Name);
+
+            return Task.FromResult(AuthenticateResult.Success(ticket));
+        }
     }
 }

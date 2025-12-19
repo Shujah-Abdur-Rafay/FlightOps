@@ -1,0 +1,98 @@
+@page
+@model FlightOps.Pages.Admin.IndexModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Admin Control Center";
+}
+
+<div class="animate__animated animate__fadeIn">
+    <div class="mb-5">
+        <h1 class="display-6 fw-bold text-info">ADMIN <span style="color: var(--text-main)">OPS CONTROL</span></h1>
+        <p style="color: var(--text-muted)">Direct interface to global network disruption management and fleet status.</p>
+    </div>
+
+    <div class="row g-4 justify-content-center">
+        <div class="col-md-5">
+            <div class="glass-card p-4 border-top border-warning border-4 shadow h-100">
+                <div class="d-flex align-items-center mb-3">
+                    <i class="fa-solid fa-route text-warning fs-3 me-3"></i>
+                    <h5 class="mb-0 fw-bold">Route Management</h5>
+                </div>
+                <p class="small text-muted mb-4">Update fixed schedules and fleet allocations across the network.</p>
+                <a asp-page="/Admin/Routes" class="btn btn-outline-warning w-100 rounded-pill">Manage Routes</a>
+            </div>
+        </div>
+
+        <div class="col-md-5">
+            <div class="glass-card p-4 border-top border-info border-4 shadow h-100">
+                <div class="d-flex align-items-center mb-3">
+                    <i class="fa-solid fa-users text-info fs-3 me-3"></i>
+                    <h5 class="mb-0 fw-bold">User Access</h5>
+                </div>
+                <p class="small text-muted mb-4">Create, manage, and remove system users and set their access roles.</p>
+                <a asp-page="/Admin/Users" class="btn btn-outline-info w-100 rounded-pill">Manage Users</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-5 glass-card p-4 overflow-hidden">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5 class="fw-bold mb-0">INTERNAL OPS LOG</h5>
+            <span class="badge bg-secondary">INTERNAL ONLY</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-dark table-hover small mb-0 border-secondary">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="text-muted">@DateTime.UtcNow.AddMinutes(-5).ToString("HH:mm:ss")</td>
+                        <td>system_auto</td>
+                        <td>DailyFlightGenerator.GenerateAsync</td>
+                        <td><span class="text-success">Success</span></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">@DateTime.UtcNow.AddMinutes(-12).ToString("HH:mm:ss")</td>
+                        <td>admin</td>
+                        <td>Sim.TriggerCancellation(GF771)</td>
+                        <td><span class="text-warning">Logged</span></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">@DateTime.UtcNow.AddMinutes(-45).ToString("HH:mm:ss")</td>
+                        <td>system_auto</td>
+                        <td>Database.CleanOldFlights</td>
+                        <td><span class="text-success">Success</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .glass-card {
+        background: var(--bg-card);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--border-color);
+        border-radius: 20px;
+    }
+    .table-dark {
+        background: var(--bg-card) !important;
+        color: var(--text-main);
+        border-color: var(--border-color);
+    }
+    .table-dark th {
+        background: rgba(0,0,0,0.1) !important;
+        color: var(--text-main);
+        border-bottom: 2px solid var(--border-color);
+    }
+    
+    body:not(.dark-mode) .btn-outline-warning { color: #854d0e; border-color: #854d0e; }
+    body:not(.dark-mode) .btn-outline-info { color: #0891b2; border-color: #0891b2; }
+</style>

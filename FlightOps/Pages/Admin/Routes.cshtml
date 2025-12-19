@@ -1,0 +1,173 @@
+﻿@page
+@model FlightOps.Pages.Admin.RoutesModel
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Route Management";
+}
+
+<div class="animate__animated animate__fadeIn py-4">
+    <div class="mb-5 d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="display-6 fw-bold">ROUTE & <span class="text-info">FLIGHT CONTROL</span></h2>
+            <p class="text-muted">Configure fixed schedules or inject live flights directly into the network.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-info rounded-pill px-4 fw-bold" data-bs-toggle="modal" data-bs-target="#instantFlightModal">
+                <i class="fa-solid fa-plane-arrival me-2"></i>ADD INSTANT FLIGHT
+            </button>
+            <a asp-page="/Admin/Index" class="btn btn-outline-secondary rounded-pill px-4">
+                <i class="fa-solid fa-arrow-left me-2"></i>BACK TO ADMIN
+            </a>
+        </div>
+    </div>
+
+    <div class="glass-card shadow-lg p-4 mb-5">
+        <h4 class="fw-bold mb-4">
+            <i class="fa-solid fa-plus-circle text-info me-2"></i>ADD NEW STRATEGIC ROUTE
+        </h4>
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4"></div>
+            
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label small text-uppercase fw-bold text-muted">Flight Code</label>
+                    <input asp-for="NewRoute.FlightNumber" class="form-control" placeholder="e.g. GF007" required />
+                    <span asp-validation-for="NewRoute.FlightNumber" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-uppercase fw-bold text-muted">Origin Airport</label>
+                    <input asp-for="NewRoute.Origin" class="form-control" placeholder="e.g. BAH" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-uppercase fw-bold text-muted">Destination Airport</label>
+                    <input asp-for="NewRoute.Destination" class="form-control" placeholder="e.g. LHR" required />
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-info w-100 rounded-pill fw-bold py-2">
+                        <i class="fa-solid fa-paper-plane me-2"></i>ADD ROUTE
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <h4 class="fw-bold mb-4">
+        <i class="fa-solid fa-list-check text-info me-2"></i>EXISTING NETWORK BASELINE
+    </h4>
+
+    <div class="glass-card shadow-lg p-0 overflow-hidden">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th class="ps-4">FLIGHT ID</th>
+                    <th>ORIGIN</th>
+                    <th>DESTINATION</th>
+                    <th>STATUS</th>
+                    <th class="text-end pe-4">ACTIONS</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Routes)
+                {
+                    <tr>
+                        <td class="ps-4 fw-bold">@r.FlightNumber</td>
+                        <td><span class="badge bg-opacity-10 text-info border border-info px-3">@r.Origin</span></td>
+                        <td><span class="badge bg-opacity-10 text-success border border-success px-3">@r.Destination</span></td>
+                        <td><span class="small text-muted"><i class="fa-solid fa-circle text-success me-1 tiny"></i> ACTIVE</span></td>
+                        <td class="text-end pe-4">
+                            <form method="post" asp-page-handler="Dispatch" asp-route-id="@r.Id" class="d-inline">
+                                <button type="submit" class="btn btn-outline-info btn-sm border-0 me-2" title="Dispatch Live Flight">
+                                    <i class="fa-solid fa-tower-broadcast"></i> DISPATCH
+                                </button>
+                            </form>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id" class="d-inline">
+                                <button type="submit" class="btn btn-outline-danger btn-sm border-0" onclick="return confirm('Decommission route @r.FlightNumber?')">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Instant Flight Modal -->
+<div class="modal fade" id="instantFlightModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card shadow-lg">
+            <form method="post" asp-page-handler="ManualFlight">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title fw-bold">
+                        <i class="fa-solid fa-plane-up text-info me-2"></i>INJECT INSTANT FLIGHT
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small text-uppercase fw-bold text-muted">Flight Code</label>
+                        <input asp-for="NewFlight.FlightNumber" class="form-control" placeholder="e.g. GF999" required />
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small text-uppercase fw-bold text-muted">Departure</label>
+                            <input asp-for="NewFlight.DepartureAirport" class="form-control" placeholder="BAH" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-uppercase fw-bold text-muted">Arrival</label>
+                            <input asp-for="NewFlight.ArrivalAirport" class="form-control" placeholder="LHR" required />
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label small text-uppercase fw-bold text-muted">ETD (UTC)</label>
+                            <input asp-for="NewFlight.ScheduledDeparture" type="datetime-local" class="form-control" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-uppercase fw-bold text-muted">ETA (UTC)</label>
+                            <input asp-for="NewFlight.ScheduledArrival" type="datetime-local" class="form-control" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">CANCEL</button>
+                    <button type="submit" class="btn btn-info rounded-pill px-4 fw-bold">INJECT FLIGHT</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .tiny { font-size: 0.6rem; vertical-align: middle; }
+    .table { color: var(--text-main); }
+    .table td { border-bottom-color: var(--border-color); }
+    .table tr:hover { background-color: rgba(56, 189, 248, 0.05); }
+    
+    .form-control, .form-select {
+        background: var(--bg-body);
+        border-color: var(--border-color);
+        color: var(--text-main);
+    }
+    .form-control:focus, .form-select:focus {
+        background: var(--bg-body);
+        color: var(--text-main);
+        border-color: #38bdf8;
+    }
+
+    .glass-card { 
+        background: var(--bg-card); 
+        border: 1px solid var(--border-color); 
+        border-radius: 20px; 
+    }
+    
+    .table-dark {
+        background: var(--bg-card) !important;
+    }
+    .table-dark th {
+        background: rgba(0,0,0,0.1) !important;
+        color: var(--text-main);
+        border-bottom: 2px solid var(--border-color);
+    }
+</style>

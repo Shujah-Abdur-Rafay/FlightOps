@@ -1,7 +1,5 @@
 ﻿using FlightOps.Context;
-using FlightOps.Hubs;
 using FlightOps.Models;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlightOps.Services
@@ -9,71 +7,76 @@ namespace FlightOps.Services
     public class LiveFlightUpdater : BackgroundService
     {
         private readonly IServiceScopeFactory _scopeFactory;
-        private readonly IHubContext<FlightOpsHub> _hub;
-        private readonly ILogger<LiveFlightUpdater> _logger;
 
-        public LiveFlightUpdater(
-            IServiceScopeFactory scopeFactory,
-            IHubContext<FlightOpsHub> hub,
-            ILogger<LiveFlightUpdater> logger)
+        public LiveFlightUpdater(IServiceScopeFactory scopeFactory)
         {
             _scopeFactory = scopeFactory;
-            _hub = hub;
-            _logger = logger;
         }
-
-        public static int CalculateDelay(DateTime scheduled, DateTime actual)
-        {
-            return (int)(actual - scheduled).TotalMinutes;
-        }
-
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            _logger.LogInformation("✅ LiveFlightUpdater running...");
-
             while (!stoppingToken.IsCancellationRequested)
             {
-                try
+                using var scope = _scopeFactory.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<FlightOpsDbContext>();
+
+                var now = DateTime.UtcNow;
+
+                // 🔥 ONLY UPDATE FLIGHTS AROUND "NOW"
+                var flights = await db.Flights
+                    .Where(f =>
+                        f.ScheduledDeparture != null &&
+                        f.ScheduledArrival != null &&
+                        f.ScheduledDeparture <= now.AddHours(6) &&
+                        f.ScheduledArrival >= now.AddHours(-6)
+                    )
+                    .ToListAsync(stoppingToken);
+
+                foreach (var f in flights)
                 {
-                    using var scope = _scopeFactory.CreateScope();
-                    var db = scope.ServiceProvider.GetRequiredService<FlightOpsDbContext>();
+                    var delay = f.DelayMinutes ?? 0;
 
-                    int totalFlights = await db.Flights.CountAsync(stoppingToken);
-                    int delayedFlights = await db.Flights.CountAsync(f => f.Status == "Delayed", stoppingToken);
-                    int activeAircraft = await db.Aircrafts.CountAsync(a => a.Status == "Active", stoppingToken);
-                    double otp = totalFlights == 0 ? 0 :
-                        Math.Round(100.0 * (totalFlights - delayedFlights) / totalFlights, 2);
+                    var dep = f.ScheduledDeparture!.Value.AddMinutes(delay);
+                    var arr = f.ScheduledArrival!.Value.AddMinutes(delay);
 
-                    var disruptions = await db.Disruptions
-                        .GroupBy(d => d.Type)
-                        .Select(g => new { g.Key, Count = g.Count() })
-                        .ToDictionaryAsync(x => x.Key, x => x.Count, stoppingToken);
+                    if (now < dep.AddMinutes(-60))
+                    {
+                        f.Status = "Scheduled";
+                        continue;
+                    }
 
-                    var routes = await db.Flights
-                        .GroupBy(f => f.DepartureAirport + " → " + f.ArrivalAirport)
-                        .Select(g => new { g.Key, Count = g.Count() })
-                        .ToDictionaryAsync(x => x.Key, x => x.Count, stoppingToken);
+                    if (now < dep)
+                    {
+                        f.Status = "Boarding";
+                        continue;
+                    }
 
-                    var summary = new DashboardSummary(
-                        totalFlights,
-                        delayedFlights,
-                        activeAircraft,
-                        otp,
-                        disruptions,
-                        routes
-                    );
+                    if (now < arr)
+                    {
+                        f.Status = "Departed";
+                        f.ActualDeparture ??= dep;
+                        continue;
+                    }
 
-                    await _hub.Clients.All.SendAsync("ReceiveDashboardUpdate", summary, cancellationToken: stoppingToken);
+                    // ===== ARRIVAL =====
+                    if (f.Status != "Arrived")
+                    {
+                        f.Status = "Arrived";
+                        f.ActualDeparture ??= dep;
+                        f.ActualArrival ??= arr;
 
-                    _logger.LogInformation("📡 Dashboard pushed at {time}", DateTime.UtcNow);
+                        // ✅ AUTO-RESOLVE DISRUPTIONS
+                        var disruptions = await db.Disruptions
+                            .Where(d => d.FlightId == f.Id && d.ResolvedAt == null)
+                            .ToListAsync(stoppingToken);
+
+                        foreach (var d in disruptions)
+                            d.ResolvedAt = now;
+                    }
                 }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error updating dashboard");
-                }
 
-                await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
+                await db.SaveChangesAsync(stoppingToken);
+                await Task.Delay(10000, stoppingToken);
             }
         }
     }

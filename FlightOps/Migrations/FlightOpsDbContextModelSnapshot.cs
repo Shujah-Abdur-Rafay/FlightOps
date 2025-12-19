@@ -17,7 +17,7 @@ namespace FlightOps.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.9")
+                .HasAnnotation("ProductVersion", "8.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -46,7 +46,7 @@ namespace FlightOps.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.HasKey("AircraftId")
-                        .HasName("PK__Aircraft__F75CBC6B4EE99090");
+                        .HasName("PK_Aircrafts");
 
                     b.ToTable("Aircrafts");
                 });
@@ -58,23 +58,33 @@ namespace FlightOps.Migrations
                         .HasColumnType("nvarchar(5)");
 
                     b.Property<string>("City")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Country")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
                     b.Property<string>("Name")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("TimeZone")
+                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
                     b.HasKey("AirportCode")
-                        .HasName("PK__Airports__4B67735205C4EA74");
+                        .HasName("PK_Airports");
 
                     b.ToTable("Airports");
                 });
@@ -88,13 +98,14 @@ namespace FlightOps.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DisruptionId"));
 
                     b.Property<string>("Description")
+                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<int?>("FlightId")
+                    b.Property<int>("FlightId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime?>("ReportedAt")
+                    b.Property<DateTime>("ReportedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime")
                         .HasDefaultValueSql("(getdate())");
@@ -107,19 +118,60 @@ namespace FlightOps.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Severity")
+                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("Type")
+                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
                     b.HasKey("DisruptionId")
-                        .HasName("PK__Disrupti__C6A629474D5B0DDF");
+                        .HasName("PK_Disruptions");
 
                     b.HasIndex("FlightId");
 
                     b.ToTable("Disruptions");
+                });
+
+            modelBuilder.Entity("FlightOps.Models.FixedRoute", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Destination")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
+
+                    b.Property<string>("FlightNumber")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
+
+                    b.Property<TimeSpan?>("StdArrivalTime")
+                        .HasColumnType("time");
+
+                    b.Property<TimeSpan?>("StdDepartureTime")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id")
+                        .HasName("PK_FixedRoutes");
+
+                    b.HasIndex("FlightNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FixedRoutes_FlightNumber");
+
+                    b.ToTable("FixedRoutes");
                 });
 
             modelBuilder.Entity("FlightOps.Models.Flight", b =>
@@ -140,13 +192,19 @@ namespace FlightOps.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("ArrivalAirport")
+                        .IsRequired()
                         .HasMaxLength(5)
                         .HasColumnType("nvarchar(5)");
 
                     b.Property<int?>("DelayMinutes")
                         .HasColumnType("int");
 
+                    b.Property<string>("DelayReason")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("DepartureAirport")
+                        .IsRequired()
                         .HasMaxLength(5)
                         .HasColumnType("nvarchar(5)");
 
@@ -156,7 +214,8 @@ namespace FlightOps.Migrations
                         .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("Remarks")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<DateTime?>("ScheduledArrival")
                         .HasColumnType("datetime");
@@ -169,11 +228,74 @@ namespace FlightOps.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.HasKey("Id")
-                        .HasName("PK__Flights__3214EC07C18BDDEB");
+                        .HasName("PK_Flights");
 
                     b.HasIndex("AircraftId");
 
+                    b.HasIndex("FlightNumber")
+                        .HasDatabaseName("IX_Flights_FlightNumber");
+
                     b.ToTable("Flights");
+                });
+
+            modelBuilder.Entity("FlightOps.Models.FlightTelemetry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Altitude")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FlightId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LastUpdated")
+                        .HasColumnType("datetime2");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<int>("Speed")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FlightId");
+
+                    b.ToTable("FlightTelemetries");
+                });
+
+            modelBuilder.Entity("FlightOps.Models.User", b =>
+                {
+                    b.Property<string>("Username")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasDefaultValueSql("(getdate())");
+
+                    b.Property<string>("Password")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Username")
+                        .HasName("PK_Users");
+
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("FlightOps.Models.Disruption", b =>
@@ -181,7 +303,9 @@ namespace FlightOps.Migrations
                     b.HasOne("FlightOps.Models.Flight", "Flight")
                         .WithMany("Disruptions")
                         .HasForeignKey("FlightId")
-                        .HasConstraintName("FK__Disruptio__Fligh__619B8048");
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_Disruptions_Flights");
 
                     b.Navigation("Flight");
                 });
@@ -193,6 +317,17 @@ namespace FlightOps.Migrations
                         .HasForeignKey("AircraftId");
 
                     b.Navigation("Aircraft");
+                });
+
+            modelBuilder.Entity("FlightOps.Models.FlightTelemetry", b =>
+                {
+                    b.HasOne("FlightOps.Models.Flight", "Flight")
+                        .WithMany()
+                        .HasForeignKey("FlightId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Flight");
                 });
 
             modelBuilder.Entity("FlightOps.Models.Flight", b =>

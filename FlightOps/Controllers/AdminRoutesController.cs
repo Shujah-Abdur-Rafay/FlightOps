@@ -8,6 +8,7 @@ namespace FlightOps.Controllers;
 
 [ApiController]
 [Route("api/admin/routes")]
+[ApiExplorerSettings(GroupName = "v1")]
 [Authorize(Roles = "Admin")]
 public class AdminRoutesController : ControllerBase
 {
@@ -21,8 +22,7 @@ public class AdminRoutesController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var routes = await _db.FixedRoutes.ToListAsync();
-        return Ok(routes);
+        return Ok(await _db.FixedRoutes.AsNoTracking().ToListAsync());
     }
 
     [HttpPost]
@@ -33,18 +33,18 @@ public class AdminRoutesController : ControllerBase
         return Ok(route);
     }
 
-    [HttpPut("{id}")]
+    [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, FixedRoute updated)
     {
         if (id != updated.Id)
-            return BadRequest("ID mismatch.");
+            return BadRequest("ID mismatch");
 
         _db.Entry(updated).State = EntityState.Modified;
         await _db.SaveChangesAsync();
         return NoContent();
     }
 
-    [HttpDelete("{id}")]
+    [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
         var route = await _db.FixedRoutes.FindAsync(id);

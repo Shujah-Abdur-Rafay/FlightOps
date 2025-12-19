@@ -1,0 +1,201 @@
+@page
+@model FlightOps.Pages.LoginModel
+@{
+    Layout = null; // No layout for login page to keep it clean
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - FlightOps Executive</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --accent-color: #38bdf8;
+            --border-color: #e2e8f0;
+        }
+
+        body.dark-mode {
+            --bg-body: #0b0f19;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-main);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            transition: all 0.3s ease;
+            position: relative;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .login-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 3rem;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+
+        .login-logo {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            text-align: center;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .login-subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 2.5rem;
+        }
+
+        .form-control {
+            background: var(--bg-body);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.8rem 1.2rem;
+            border-radius: 12px;
+        }
+
+        .form-control:focus {
+            background: var(--bg-body);
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.1);
+            color: var(--text-main);
+        }
+
+        .btn-primary {
+            background: var(--accent-color);
+            border: none;
+            padding: 0.8rem;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .form-control::placeholder {
+            color: var(--text-muted);
+            opacity: 0.8;
+        }
+
+
+        .btn-primary:hover {
+            background: #0ea5e9;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(56, 189, 248, 0.3);
+        }
+
+        .demo-hint {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            cursor: pointer;
+            color: var(--text-main);
+            font-size: 1.5rem;
+            transition: transform 0.3s;
+            z-index: 20;
+        }
+        .theme-toggle:hover { transform: rotate(15deg); }
+    </style>
+</head>
+<body>
+    <div class="theme-toggle" id="themeToggle">
+        <i class="fa-solid fa-moon"></i>
+    </div>
+
+    <div class="login-card animate__animated animate__zoomIn">
+        <div class="login-logo"><i class="fa-solid fa-plane-up me-2"></i>FlightOps</div>
+        <div class="login-subtitle">Executive Operations Dashboard</div>
+
+        @if (!ModelState.IsValid)
+        {
+            <div class="alert alert-danger py-2" style="font-size: 0.9rem; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); color: #fca5a5;">
+                <i class="fa-solid fa-circle-exclamation me-2"></i> @ModelState.Values.SelectMany(v => v.Errors).FirstOrDefault()?.ErrorMessage
+            </div>
+        }
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success py-2" style="font-size: 0.9rem; background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.2); color: #86efac;">
+                <i class="fa-solid fa-circle-check me-2"></i> @TempData["SuccessMessage"]
+            </div>
+        }
+
+        <form method="post">
+            <div class="mb-3">
+                <label class="form-label small text-uppercase fw-bold tracking-wider font-monospace" style="color: var(--text-main);">Username</label>
+                <input asp-for="Username" class="form-control" placeholder="Enter username" required />
+            </div>
+            <div class="mb-4">
+                <label class="form-label small text-uppercase fw-bold tracking-wider font-monospace" style="color: var(--text-main);">Password</label>
+                <input asp-for="Password" type="password" class="form-control" placeholder="Enter password" required />
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mb-3">
+                Sign In <i class="fa-solid fa-arrow-right-to-bracket ms-2"></i>
+            </button>
+            <div class="text-center">
+                <span class="small text-muted">New to the platform?</span>
+                <a asp-page="/Signup" class="small fw-bold text-decoration-none ms-1" style="color: var(--accent-color);">Create an account</a>
+            </div>
+        </form>
+
+        <div class="demo-hint text-uppercase fw-bold" style="font-size: 0.7rem; letter-spacing: 1px;">
+            Demo Credentials:<br/>
+            Admin: <span class="text-info">admin</span> / <span class="text-info">admin123</span><br/>
+            User: <span class="text-info">demo</span> / <span class="text-info">demo123</span>
+        </div>
+    </div>
+
+    <script>
+        const toggle = document.getElementById('themeToggle');
+        const icon = toggle.querySelector('i');
+
+        function applyTheme(theme) {
+            document.body.classList.toggle('dark-mode', theme === 'dark');
+            icon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+
+        // Detect system preference or saved theme
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        applyTheme(savedTheme);
+
+        toggle.addEventListener('click', () => {
+            const theme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+            localStorage.setItem('theme', theme);
+            applyTheme(theme);
+        });
+    </script>
+</body>
+</html>

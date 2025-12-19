@@ -40,3 +40,13 @@ public class ActiveDisruptionDto
     public string LastEventType { get; set; } = default!;
     public DateTime LastEventUtc { get; set; }
 }
+
+public class LiveFlightDto
+{
+    public string Icao24 { get; set; }
+    public string Callsign { get; set; }
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public double Altitude { get; set; }
+    public double Velocity { get; set; }
+}

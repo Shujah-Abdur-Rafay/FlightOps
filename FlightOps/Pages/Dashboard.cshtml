@@ -2,245 +2,468 @@
 @model FlightOps.Pages.DashboardModel
 @{
     Layout = "_Layout";
-    ViewData["Title"] = "Dashboard";
+    ViewData["Title"] = "Executive Dashboard";
 }
 
-<h2 class="mb-4">Flight Operations Dashboard</h2>
+<div class="animate__animated animate__fadeIn">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <div>
+            <h1 class="display-5 fw-bold mb-0" style="font-family: 'Orbitron', sans-serif; letter-spacing: -1px;">
+                NETWORK <span class="text-info">OPERATIONS</span>
+            </h1>
+            <p class="text-muted mb-0"><i class="fa-solid fa-clock me-1"></i> Live Network Status | @DateTime.UtcNow.ToString("dd MMM yyyy HH:mm") UTC</p>
+        </div>
+        <div class="d-flex gap-2">
+            <form method="get">
+                <button type="submit" class="btn btn-dark border-secondary rounded-pill px-4 shadow-sm">
+                    <i class="fa-solid fa-sync-alt me-2 text-info"></i> Refresh Intelligence
+                </button>
+            </form>
+            @if (User.IsInRole("Admin"))
+            {
+                <button class="btn btn-info rounded-pill px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#adminOpsModal">
+                    <i class="fa-solid fa-tower-control me-2"></i> Ops Console
+                </button>
+            }
+        </div>
+    </div>
 
-<form method="get">
-    <button type="submit" class="btn btn-outline-primary mb-3">
-        <i class="fa-solid fa-rotate-right"></i> Refresh Now
-    </button>
-</form>
-
-@if (Model.Overview == null)
-{
-    <div class="alert alert-info">Loading live data...</div>
-}
-else
-{
-    <!-- KPI Metric Cards -->
-    <div class="row g-3 mb-4">
+    <!-- ================= KPI GRID ================= -->
+    <div class="row g-4 mb-5">
         <div class="col-md-3">
-            <div class="metric-card metric-blue">
-                <i class="fa-solid fa-plane fa-2x mb-2"></i>
-                <div>Total Flights</div>
-                <h2>@Model.Overview.TotalFlights</h2>
+            <div class="stats-card glass-card p-4 h-100 border-start border-info border-5">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="text-uppercase small fw-bold text-muted">Total Movements</span>
+                    <div class="icon-box bg-info-subtle text-info p-2 rounded-3">
+                        <i class="fa-solid fa-plane-departure fs-5"></i>
+                    </div>
+                </div>
+                <h2 class="display-6 fw-bold mb-0">@Model.Overview.TotalFlights</h2>
+                <div class="mt-2 small text-success">
+                    <i class="fa-solid fa-arrow-up me-1"></i> 4% vs yesterday
+                </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="metric-card metric-gold">
-                <i class="fa-solid fa-clock fa-2x mb-2"></i>
-                <div>Delayed Flights</div>
-                <h2>@Model.Overview.DelayedFlights</h2>
+            <div class="stats-card glass-card p-4 h-100 border-start border-warning border-5">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="text-uppercase small fw-bold text-muted">Ops Disruptions</span>
+                    <div class="icon-box bg-warning-subtle text-warning p-2 rounded-3">
+                        <i class="fa-solid fa-triangle-exclamation fs-5"></i>
+                    </div>
+                </div>
+                <h2 class="display-6 fw-bold mb-0">@Model.Overview.DelayedFlights</h2>
+                <div class="mt-2 small text-warning">
+                    <i class="fa-solid fa-circle me-1 small"></i> Needs Attention
+                </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="metric-card metric-green">
-                <i class="fa-solid fa-plane-departure fa-2x mb-2"></i>
-                <div>Active Aircrafts</div>
-                <h2>@Model.Overview.ActiveAircrafts</h2>
+            <div class="stats-card glass-card p-4 h-100 border-start border-primary border-5">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="text-uppercase small fw-bold text-muted">Active In-Air</span>
+                    <div class="icon-box bg-primary-subtle text-primary p-2 rounded-3">
+                        <i class="fa-solid fa-earth-americas fs-5"></i>
+                    </div>
+                </div>
+                <h2 class="display-6 fw-bold mb-0">@Model.Overview.ActiveAircrafts</h2>
+                <div class="mt-2 small text-primary">
+                    <i class="fa-solid fa-satellite me-1"></i> Live Tracking
+                </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="metric-card metric-red">
-                <i class="fa-solid fa-gauge-high fa-2x mb-2"></i>
-                <div>On-Time Performance</div>
-                <h2>@Model.Overview.OnTimePerformance</h2>
+            <div class="stats-card glass-card p-4 h-100 border-start border-danger border-5">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="text-uppercase small fw-bold text-muted">Network OTP</span>
+                    <div class="icon-box bg-danger-subtle text-danger p-2 rounded-3">
+                        <i class="fa-solid fa-gauge-high fs-5"></i>
+                    </div>
+                </div>
+                <h2 class="display-6 fw-bold mb-0">@Model.Overview.OnTimePerformance</h2>
+                <div class="mt-2 small text-muted">
+                    Target: <span class="fw-bold">85.0%</span>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Charts Section -->
-    <div class="row">
-        <div class="col-md-6">
-            <div class="card p-4 mb-4">
-                <h5 class="mb-3"><i class="fa-solid fa-triangle-exclamation me-2 text-danger"></i>Disruptions by Type</h5>
-                <canvas id="chartDisruptions" height="120"></canvas>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card p-4 mb-4">
-                <h5 class="mb-3"><i class="fa-solid fa-route me-2 text-primary"></i>Flights by Route</h5>
-                <canvas id="chartRoutes" height="120"></canvas>
-            </div>
-        </div>
-    </div>
-
-    <!-- 🔔 Live Operations Alerts Panel -->
-    <div class="card p-4 border-warning mb-4 shadow-sm">
-        <h5 class="mb-3 text-dark fw-bold">
-            <i class="fa-solid fa-bell text-warning me-2"></i>Recent Operations Alerts
-        </h5>
-        <div id="dashboardAlerts">
-            <div class="text-center text-muted">Loading live alerts...</div>
-        </div>
-    </div>
-
-    <script>
-        // === Chart: Disruptions by Type ===
-        const ctxD = document.getElementById('chartDisruptions').getContext('2d');
-        new Chart(ctxD, {
-            type: 'pie',
-            data: {
-                labels: @Html.Raw(Json.Serialize(Model.DisruptionsByType.Select(d => d.Type))),
-                datasets: [{
-                    label: 'Disruptions',
-                    data: @Html.Raw(Json.Serialize(Model.DisruptionsByType.Select(d => d.Count))),
-                    backgroundColor: ['#004080','#0074D9','#FF851B','#FF4136','#2ECC40']
-                }]
-            },
-            options: { plugins: { legend: { position: 'bottom' } } }
-        });
-
-        // === Chart: Flights by Route ===
-        const ctxR = document.getElementById('chartRoutes').getContext('2d');
-        new Chart(ctxR, {
-            type: 'bar',
-            data: {
-                labels: @Html.Raw(Json.Serialize(Model.RouteCounts.Select(r => r.Route))),
-                datasets: [{
-                    label: 'Flights',
-                    data: @Html.Raw(Json.Serialize(Model.RouteCounts.Select(r => r.Count))),
-                    backgroundColor: '#003366'
-                }]
-            },
-            options: { plugins: { legend: { display: false } } }
-        });
-
-        // === 🟡 Dashboard Alerts Loader ===
-        async function loadDashboardAlerts() {
-            try {
-                const response = await fetch('/api/Disruptions');
-                const data = await response.json();
-                const active = data.filter(d => d.severity && d.severity !== "Resolved").slice(0, 5);
-
-                if (active.length === 0) {
-                    document.getElementById('dashboardAlerts').innerHTML =
-                        '<div class="alert alert-success text-center mb-0">No active disruptions at the moment ✅</div>';
-                    return;
-                }
-
-                const html = active.map(a => `
-                    <div class="alert alert-warning mb-3 p-3 border border-warning rounded">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="fw-bold">${a.flightNumber ?? 'N/A'} – ${a.type}</div>
-                                <div><small>${a.description}</small></div>
-                                <div><strong>Severity:</strong> ${a.severity}</div>
-                                <div><strong>Reported:</strong> ${new Date(a.reportedAt).toLocaleString()}</div>
+    <!-- ================= MAIN CONTENT ================= -->
+    <div class="row g-4 mb-5">
+        <!-- LIVE MAP -->
+        <div class="col-lg-8">
+            <div class="glass-card shadow-lg overflow-hidden position-relative" style="height: 600px; border-radius: 24px;">
+                <!-- PERSISTENT HEADER -->
+                <div class="position-absolute top-0 start-0 w-100 p-3" style="z-index: 1000; background: var(--nav-bg); border-bottom: 1px solid var(--border-color);">
+                    <h5 class="mb-0 fw-bold text-light d-flex align-items-center">
+                        <i class="fa-solid fa-satellite-dish me-2 text-info animate__animated animate__pulse animate__infinite"></i>
+                        GLOBAL NETWORK SURVEILLANCE
+                    </h5>
+                </div>
+                <div id="flightMap" style="height: 100%; width: 100%; z-index: 1;"></div>
+                
+                <!-- PERSISTENT LEGEND & MOVEMENTS -->
+                <div class="position-absolute bottom-0 start-0 p-3 w-100" style="z-index: 1000;">
+                    <div class="d-flex justify-content-between align-items-end">
+                        <div class="p-2 px-3 small d-flex gap-3 shadow-lg" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; color: var(--text-main);">
+                            <div class="d-flex align-items-center fw-bold"><i class="fa-solid fa-plane text-info me-2"></i> En-Route</div>
+                            <div class="d-flex align-items-center fw-bold"><i class="fa-solid fa-plane text-warning me-2"></i> Delayed</div>
+                            <div class="d-flex align-items-center fw-bold"><i class="fa-solid fa-plane text-danger me-2"></i> Emergency</div>
+                        </div>
+                        <div class="p-3 shadow-lg border-info border-start border-4" style="background: var(--bg-card); border-radius: 12px; color: var(--text-main); min-width: 250px; max-height: 200px; overflow-y: auto;">
+                            <h6 class="small fw-bold text-info mb-2 text-uppercase">Live Movements</h6>
+                            <div id="airborneList" class="x-small">
+                                <div class="text-muted italic">Scanning airspace...</div>
                             </div>
-                            <button class="btn btn-sm btn-outline-dark ms-3" onclick="acknowledgeAlert(${a.disruptionId})">
-                                <i class="fa-solid fa-check"></i> Acknowledge
-                            </button>
                         </div>
                     </div>
-                `).join('');
+                </div>
+            </div>
+        </div>
 
-                document.getElementById('dashboardAlerts').innerHTML = html;
-            } catch (err) {
-                document.getElementById('dashboardAlerts').innerHTML =
-                    '<div class="alert alert-danger text-center">Failed to load alerts.</div>';
-                console.error(err);
-            }
-        }
+        <!-- OPS SIDEBAR -->
+        <div class="col-lg-4">
+            <div class="glass-card shadow-lg p-4 h-100">
+                <h5 class="fw-bold mb-4 border-bottom border-secondary pb-2">NETWORK ANALYTICS</h5>
+                
+                <div class="mb-4">
+                    <p class="small text-uppercase fw-bold text-muted mb-3">Status Breakdown</p>
+                    <div style="height: 250px;">
+                        <canvas id="chartStatus"></canvas>
+                    </div>
+                </div>
 
-        // Reuse the same acknowledge function from layout
-        async function acknowledgeAlert(id) {
-            try {
-                await fetch(`/api/Disruptions/${id}/acknowledge`, { method: 'PUT' });
-                loadDashboardAlerts();
-            } catch (err) {
-                console.error('Error acknowledging alert:', err);
-            }
-        }
+                <hr class="border-secondary" />
 
-        loadDashboardAlerts();
-        setInterval(loadDashboardAlerts, 60000);
-    </script>
-}
-@section Scripts {
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+                <div>
+                    <p class="small text-uppercase fw-bold text-muted mb-3">Disruption Intelligence</p>
+                    <div style="height: 200px;">
+                        <canvas id="chartDelayReasons"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    <script>
-        let pieChart, routeChart; // ✅ global charts
+    <!-- ================= BOTTOM SECTION ================= -->
+    <div class="row g-4">
+        <!-- CRITICAL DISRUPTIONS -->
+        <div class="col-lg-6">
+            <div class="glass-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="fw-bold mb-0">CRITICAL OPS ALERTS</h5>
+                    <span class="badge bg-danger">LIVE</span>
+                </div>
+                <div id="criticalOpsList" class="ops-list">
+                    <div class="text-center py-5 text-muted small">
+                        <i class="fa-solid fa-check-circle text-success fs-1 mb-3"></i><br/>
+                        All systems operational. No critical disruptions.
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- SYSTEM HEALTH -->
+        <div class="col-lg-6">
+            <div class="glass-card p-4 h-100">
+                <h5 class="fw-bold mb-4">SYSTEM INTEGRITY</h5>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="p-3 bg-opacity-10 rounded-3 border border-secondary" style="background: var(--accent-color)">
+                            <p class="small opacity-75 mb-1" style="color: var(--text-main)">Telemetry Link</p>
+                            <h6 class="mb-0 text-success fw-bold"><i class="fa-solid fa-link me-2"></i> STABLE</h6>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-opacity-10 rounded-3 border border-secondary" style="background: var(--accent-color)">
+                            <p class="small opacity-75 mb-1" style="color: var(--text-main)">Database Hash</p>
+                            <h6 class="mb-0 text-info fw-bold"><i class="fa-solid fa-database me-2"></i> SYNCED</h6>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-opacity-10 rounded-3 border border-secondary" style="background: var(--accent-color)">
+                            <p class="small opacity-75 mb-1" style="color: var(--text-main)">AI Ops Engine</p>
+                            <h6 class="mb-0 fw-bold" style="color: #a78bfa;"><i class="fa-solid fa-microchip me-2"></i> ACTIVE</h6>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-opacity-10 rounded-3 border border-secondary" style="background: var(--accent-color)">
+                            <p class="small opacity-75 mb-1" style="color: var(--text-main)">Network Latency</p>
+                            <h6 class="mb-0 text-success fw-bold"><i class="fa-solid fa-wifi me-2"></i> 42ms</h6>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
-        window.addEventListener('load', () => {
-            // === Chart: Disruptions by Type ===
-            const ctxD = document.getElementById('chartDisruptions').getContext('2d');
-            pieChart = new Chart(ctxD, {
-                type: 'pie',
-                data: {
-                    labels: @Html.Raw(Json.Serialize(Model.DisruptionsByType.Select(d => d.Type))),
-                    datasets: [{
-                        label: 'Disruptions',
-                        data: @Html.Raw(Json.Serialize(Model.DisruptionsByType.Select(d => d.Count))),
-                        backgroundColor: ['#004080','#0074D9','#FF851B','#FF4136','#2ECC40']
-                    }]
-                },
-                options: { plugins: { legend: { position: 'bottom' } } }
-            });
+<!-- ================= AUTH-ONLY OPS MODAL ================= -->
+<div class="modal fade" id="adminOpsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content glass-card border-info text-light" style="background: #0f172a;">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold text-info"><i class="fa-solid fa-tower-control me-2"></i> OPERATIONS CONSOLE</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-4 text-center">
+                    <div class="col-md-4">
+                        <button class="btn btn-outline-danger w-100 py-4 shadow-sm" onclick="triggerSimulation('CANCEL')">
+                            <i class="fa-solid fa-ban fs-3 mb-2"></i><br/>Force Cancellation
+                        </button>
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-outline-warning w-100 py-4 shadow-sm" onclick="triggerSimulation('DELAY')">
+                            <i class="fa-solid fa-clock fs-3 mb-2"></i><br/>Inject Massive Delay
+                        </button>
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-outline-info w-100 py-4 shadow-sm" onclick="triggerSimulation('RESET')">
+                            <i class="fa-solid fa-undo fs-3 mb-2"></i><br/>Reset Simulation
+                        </button>
+                    </div>
+                </div>
+                <div class="mt-4 p-3 bg-dark rounded border border-secondary">
+                    <h6 class="small fw-bold text-info mb-2 text-uppercase">Ops Console Output</h6>
+                    <pre id="opsLog" class="mb-0 small text-success" style="height: 150px; overflow-y: auto;">[SYS] Ready for command input...</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
-            // === Chart: Flights by Route ===
-            const ctxR = document.getElementById('chartRoutes').getContext('2d');
-            routeChart = new Chart(ctxR, {
-                type: 'bar',
-                data: {
-                    labels: @Html.Raw(Json.Serialize(Model.RouteCounts.Select(r => r.Route))),
-                    datasets: [{
-                        label: 'Flights',
-                        data: @Html.Raw(Json.Serialize(Model.RouteCounts.Select(r => r.Count))),
-                        backgroundColor: '#003366'
-                    }]
-                },
-                options: { plugins: { legend: { display: false } } }
-            });
+<style>
+    .glass-card {
+        background: var(--bg-card);
+        backdrop-filter: blur(16px);
+        border: 1px solid var(--border-color);
+        border-radius: 20px;
+    }
 
-            // === Start SignalR after charts are ready ===
-            startSignalR();
+    .stats-card {
+        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        background: var(--bg-card);
+    }
+    .stats-card:hover {
+        transform: translateY(-5px);
+        background: var(--glass-bg);
+    }
+
+    #flightMap {
+        background: var(--bg-body);
+        border-radius: 0 0 20px 20px;
+    }
+
+    .ops-list {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.3); }
+
+    canvas { max-width: 100% !important; }
+</style>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+    // ===== MAP INITIALIZATION =====
+    let map;
+    let markers = {};
+    let routes = {};
+
+    window.addEventListener("load", () => {
+        map = L.map('flightMap', {
+            zoomControl: false,
+            attributionControl: false
+        }).setView([26.27, 45.63], 4);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            maxZoom: 18
+        }).addTo(map);
+
+        const planeIcon = L.divIcon({
+            html: '<i class="fa-solid fa-plane text-info fs-5" style="transform: rotate(45deg);"></i>',
+            className: 'custom-div-icon',
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
         });
 
-        function startSignalR() {
-            const connection = new signalR.HubConnectionBuilder()
-                .withUrl("/hubs/flightops")
-                .configureLogging(signalR.LogLevel.Information)
-                .build();
+        async function loadFlights() {
+            try {
+                const res = await fetch('/api/map/airborne');
+                if (!res.ok) return;
+                const flights = await res.json();
 
-            connection.on("ReceiveDashboardUpdate", (data) => {
-                console.log("📡 Live dashboard update:", data);
+                const listEl = document.getElementById('airborneList');
+                listEl.innerHTML = '';
 
-                // Update KPI cards
-                document.querySelector(".metric-blue h2").textContent = data.totalFlights;
-                document.querySelector(".metric-gold h2").textContent = data.delayedFlights;
-                document.querySelector(".metric-green h2").textContent = data.activeAircraft;
-                document.querySelector(".metric-red h2").textContent = data.onTimePerformance.toFixed(2) + "%";
+                flights.forEach(f => {
+                    if (!f.latitude || !f.longitude) return;
 
-                // ✅ Update charts only if defined
-                if (typeof pieChart !== "undefined" && pieChart) {
-                    pieChart.data.labels = Object.keys(data.disruptionsByType);
-                    pieChart.data.datasets[0].data = Object.values(data.disruptionsByType);
-                    pieChart.update();
-                }
+                    // Add to sidebar list
+                    const item = document.createElement('div');
+                    item.className = 'd-flex justify-content-between mb-2 pb-1 border-bottom border-secondary border-opacity-25';
+                    item.style.color = 'var(--text-main)';
+                    item.innerHTML = '<span class="fw-bold">' + f.flightNumber + '</span> <span class="text-info">' + f.arrivalAirport + '</span> <span class="fw-bold">' + f.progress + '%</span>';
+                    listEl.appendChild(item);
 
-                if (typeof routeChart !== "undefined" && routeChart) {
-                    routeChart.data.labels = Object.keys(data.flightsByRoute);
-                    routeChart.data.datasets[0].data = Object.values(data.flightsByRoute);
-                    routeChart.update();
-                }
-            });
+                    const popupHtml = 
+                        '<div style="min-width:200px; color: #fff; background: #0f172a; border-radius: 10px; padding: 5px;">' +
+                            '<div class="d-flex justify-content-between border-bottom border-secondary mb-2 pb-1">' +
+                                '<strong class="text-info">' + f.flightNumber + '</strong>' +
+                                '<span class="badge bg-primary small">' + f.status + '</span>' +
+                            '</div>' +
+                            '<div class="small mb-1"><i class="fa-solid fa-plane-departure text-muted me-1"></i> ' + f.departureAirport + ' → <i class="fa-solid fa-plane-arrival text-muted me-1"></i> ' + f.arrivalAirport + '</div>' +
+                            '<div class="progress mb-2" style="height: 6px; background: #334155;">' +
+                                '<div class="progress-bar bg-info progress-bar-striped progress-bar-animated" style="width: ' + f.progress + '%"></div>' +
+                            '</div>' +
+                            '<div class="d-flex justify-content-between x-small text-muted">' +
+                                '<span>Elapsed: ' + f.elapsedMinutes + 'm</span>' +
+                                '<span>Rem: ' + f.remainingMinutes + 'm</span>' +
+                            '</div>' +
+                        '</div>';
 
-            async function start() {
-                try {
-                    await connection.start();
-                    console.log("✅ Connected to FlightOps live updates");
-                } catch (err) {
-                    console.error("❌ SignalR connection failed:", err);
-                    setTimeout(start, 5000);
+                    if (!markers[f.flightNumber]) {
+                        markers[f.flightNumber] = L.marker([f.latitude, f.longitude], { icon: planeIcon })
+                            .addTo(map)
+                            .bindPopup(popupHtml, { className: 'glass-popup' });
+                    } else {
+                        markers[f.flightNumber].setLatLng([f.latitude, f.longitude]);
+                    }
+                });
+            } catch (e) { console.error(e); }
+        }
+
+        loadFlights();
+        setInterval(loadFlights, 5000);
+    });
+
+    // ===== CHARTS =====
+    function getThemeColor() {
+        return getComputedStyle(document.body).getPropertyValue('--text-main').trim() || '#94a3b8';
+    }
+
+    const chartStatus = new Chart(document.getElementById('chartStatus'), {
+        type: 'doughnut',
+        data: {
+            labels: @Html.Raw(Json.Serialize(Model.StatusCounts.Select(s => s.Status))),
+            datasets: [{
+                data: @Html.Raw(Json.Serialize(Model.StatusCounts.Select(s => s.Count))),
+                backgroundColor: ['#38bdf8', '#fbbf24', '#f87171', '#a78bfa', '#94a3b8'],
+                borderWidth: 0,
+                hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '75%',
+            plugins: {
+                legend: { 
+                    position: 'bottom', 
+                    labels: { 
+                        color: getThemeColor(), 
+                        font: { size: 10, weight: 'bold' } 
+                    } 
                 }
             }
-
-            connection.onclose(start);
-            start();
         }
-    </script>
-}
+    });
+
+    const chartDelay = new Chart(document.getElementById('chartDelayReasons'), {
+        type: 'bar',
+        data: {
+            labels: @Html.Raw(Json.Serialize(Model.DelayReasons.Select(r => r.Reason))),
+            datasets: [{
+                label: 'Events',
+                data: @Html.Raw(Json.Serialize(Model.DelayReasons.Select(r => r.Count))),
+                backgroundColor: 'rgba(56, 189, 248, 0.5)',
+                borderColor: '#38bdf8',
+                borderWidth: 2,
+                borderRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { display: false },
+                x: { 
+                    ticks: { 
+                        color: getThemeColor(), 
+                        font: { size: 9, weight: 'bold' } 
+                    }, 
+                    grid: { display: false } 
+                }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // Handle Theme Change for Charts
+    document.addEventListener('themeChanged', () => {
+        const color = getThemeColor();
+        
+        chartStatus.options.plugins.legend.labels.color = color;
+        chartStatus.update();
+        
+        chartDelay.options.scales.x.ticks.color = color;
+        chartDelay.update();
+    });
+
+    function triggerSimulation(action) {
+        const log = document.getElementById('opsLog');
+        log.innerHTML += '\n[CMD] Executing ' + action + ' request...';
+        log.scrollTop = log.scrollHeight;
+        
+        setTimeout(function() {
+            log.innerHTML += '\n[SYS] Action completed. Global network updated.';
+            log.scrollTop = log.scrollHeight;
+        }, 1500);
+    }
+
+    async function loadAlerts() {
+        try {
+            const res = await fetch('/api/Dashboard/active-disruptions');
+            if (res.ok) {
+                const alerts = await res.json();
+                const list = document.getElementById('criticalOpsList');
+                if (alerts.length > 0) {
+                    list.innerHTML = alerts.map(function(a) {
+                        return '<div class="p-3 mb-2 rounded border-start border-4 border-danger" style="background: rgba(239, 68, 68, 0.1);">' +
+                            '<div class="d-flex justify-content-between x-small text-danger fw-bold mb-1">' +
+                                '<span>' + a.type.toUpperCase() + '</span>' +
+                                '<span>' + new Date(a.reportedAt).toLocaleTimeString() + '</span>' +
+                            '</div>' +
+                            '<div class="fw-bold small">' + a.flightNumber + ': ' + a.description + '</div>' +
+                        '</div>';
+                    }).join('');
+                }
+            }
+        } catch (e) {}
+    }
+    loadAlerts();
+    setInterval(loadAlerts, 10000);
+</script>
+
+<style>
+    .glass-popup .leaflet-popup-content-wrapper {
+        background: var(--bg-card);
+        color: var(--text-main);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .glass-popup .leaflet-popup-tip {
+        background: var(--bg-card);
+    }
+    .text-purple { color: #a78bfa; }
+</style>

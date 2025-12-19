@@ -1,11 +1,13 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using FlightOps.Context;
+using Microsoft.AspNetCore.Authorization;
 
 namespace FlightOps.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize(Roles = "Admin")]
     public class AircraftsController : ControllerBase
     {
         private readonly FlightOpsDbContext _context;

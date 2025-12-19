@@ -1,0 +1,42 @@
+﻿@page
+@model FlightOps.Pages.FlightDetailsModel
+@{
+    ViewData["Title"] = "Flight Details";
+}
+
+<h2 class="mb-3">@Model.Flight.FlightNumber</h2>
+
+<div class="card p-4 mb-4">
+    <p><strong>Route:</strong> @Model.Flight.DepartureAirport → @Model.Flight.ArrivalAirport</p>
+    <p><strong>Status:</strong> @Model.Flight.Status</p>
+    <p><strong>Scheduled Departure:</strong> @Model.Flight.ScheduledDeparture</p>
+    <p><strong>Scheduled Arrival:</strong> @Model.Flight.ScheduledArrival</p>
+    <p><strong>Delay:</strong> @(Model.Flight.DelayMinutes > 0 ? Model.Flight.DelayMinutes + " min" : "None")</p>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Flight.Remarks))
+    {
+        <p><strong>Remarks:</strong> @Model.Flight.Remarks</p>
+    }
+</div>
+
+<h4>Disruptions</h4>
+
+@if (!Model.Disruptions.Any())
+{
+    <div class="alert alert-success">No disruptions for this flight.</div>
+}
+else
+{
+    foreach (var d in Model.Disruptions)
+    {
+        <div class="alert alert-warning">
+            <strong>@d.Type</strong> (@d.Severity)<br />
+            @d.Description<br />
+            <small>Reported: @d.ReportedAt</small>
+            @if (d.ResolvedAt != null)
+            {
+                <div><small>Resolved: @d.ResolvedAt (@d.ResolvedBy)</small></div>
+            }
+        </div>
+    }
+}

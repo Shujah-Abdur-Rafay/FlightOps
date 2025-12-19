@@ -5,252 +5,297 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - FlightOps</title>
 
+    <!-- CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <!-- JS -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
-        body {
-            background: #f6f8fa;
-            font-family: "Segoe UI", sans-serif;
-            color: #002244;
-            transition: background .3s, color .3s;
+        :root {
+            /* Light Mode Variables */
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --nav-bg: linear-gradient(90deg, #1e293b, #334155);
+            --glass-bg: rgba(255, 255, 255, 0.8);
+            --glass-border: rgba(0, 0, 0, 0.1);
         }
 
-        nav.navbar {
-            background: linear-gradient(90deg, #001f3f, #003366);
-            box-shadow: 0 3px 8px rgba(0,0,0,.25);
+        body.dark-mode {
+            /* Dark Mode Variables */
+            --bg-body: #0b0f19;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --nav-bg: linear-gradient(90deg, #020617, #0f172a);
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            transition: background 0.4s cubic-bezier(0.4, 0, 0.2, 1), color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            background: var(--nav-bg) !important;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
 
         .navbar-brand {
-            font-weight: 600;
-            color: #FFD700 !important;
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 1px;
+            color: #38bdf8 !important; /* Always bright info color */
         }
 
         .nav-link {
-            color: #fff !important;
+            color: rgba(255, 255, 255, 0.9) !important;
+            transition: color 0.2s;
             font-weight: 500;
-            margin-right: 1rem;
         }
 
-            .nav-link:hover {
-                color: #FFD700 !important;
-            }
-
-        .card {
-            border: none;
-            border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(0,0,0,.1);
+        .nav-link:hover, .nav-link.active {
+            color: #38bdf8 !important;
         }
 
-        .metric-card {
-            color: #fff;
-            border: none;
-            border-radius: 12px;
-            text-align: center;
-            padding: 1.5rem;
-            font-weight: 600;
+        .card, .glass-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
         }
 
-        .metric-blue {
-            background: linear-gradient(135deg, #004080, #0074D9);
+        .text-muted {
+            color: var(--text-muted) !important;
         }
 
-        .metric-gold {
-            background: linear-gradient(135deg, #b8860b, #FFD700);
-            color: #002244;
-        }
-
-        .metric-green {
-            background: linear-gradient(135deg, #006400, #2ECC40);
-        }
-
-        .metric-red {
-            background: linear-gradient(135deg, #8B0000, #FF4136);
+        .badge-outline {
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            background: transparent;
         }
 
         footer {
+            margin-top: auto;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-card);
+            padding: 2rem 0;
             text-align: center;
-            color: #6c757d;
-            padding: 1rem 0;
-            margin-top: 2rem;
-            font-size: .9rem;
+            color: var(--text-muted);
+            font-size: 0.875rem;
         }
 
-        /* --- Dark mode --- */
-        body.dark-mode {
-            background: #1b1f24;
-            color: #f0f0f0;
+        /* Utility for consistent headings */
+        h1, h2, h3, h4, h5, h6 {
+            color: var(--text-main);
+            font-weight: 700;
         }
 
-            body.dark-mode .navbar {
-                background: linear-gradient(90deg, #000, #002244);
-            }
-
-            body.dark-mode .card {
-                background: #21262d;
-                color: #f0f0f0;
-            }
-
-            body.dark-mode .metric-card {
-                filter: brightness(.85);
-            }
-
-            body.dark-mode footer {
-                color: #999;
-            }
+        /* Modal styling */
+        .modal-content {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+        }
+        .modal-header { border-bottom-color: var(--border-color); }
+        .modal-footer { border-top-color: var(--border-color); }
+        
+        /* Ensure dropdowns are visible */
+        .dropdown-menu {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+        .dropdown-item { color: var(--text-main); }
+        .dropdown-item:hover { background: var(--bg-body); color: #38bdf8; }
     </style>
 </head>
 
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark px-4">
-        <a class="navbar-brand" href="/">FlightOps</a>
-        <div class="navbar-nav">
-            <a class="nav-link" href="/Dashboard">Dashboard</a>
-            <a class="nav-link" href="/Flights">Flights</a>
-            <a class="nav-link" href="/Disruptions">Disruptions</a>
-            <a class="nav-link" href="/Track">Track Flight</a>
-            <a class="nav-link" href="/swagger" target="_blank"><i class="fa-solid fa-code"></i> API</a>
-        </div>
-        <div class="ms-auto d-flex align-items-center">
-            <button id="darkModeToggle" class="btn btn-sm btn-outline-light">
-                <i class="fa-solid fa-moon"></i>
+    <!-- ================= NAVBAR ================= -->
+    <nav class="navbar navbar-expand-lg navbar-dark px-4 py-3">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center" asp-page="/Dashboard">
+                <i class="fa-solid fa-plane-up me-2 fs-3 text-info"></i>
+                <span class="fs-4 fw-bold">FlightOps <span class="text-info">Executive</span></span>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
             </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav ms-4">
+                    <a class="nav-link px-3" asp-page="/Dashboard">
+                        <i class="fa-solid fa-chart-line me-1"></i> Dashboard
+                    </a>
+                    <a class="nav-link px-3" asp-page="/Flights">
+                        <i class="fa-solid fa-list me-1"></i> Flights
+                    </a>
+                    <a class="nav-link px-3" asp-page="/Track">
+                        <i class="fa-solid fa-location-crosshairs me-1"></i> Track
+                    </a>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a class="nav-link px-3" asp-page="/Admin/Index" style="color: #38bdf8 !important;">
+                            <i class="fa-solid fa-user-shield me-1"></i> Admin
+                        </a>
+                    }
+                </div>
+
+                <div class="ms-auto d-flex align-items-center">
+                    <button id="darkModeToggle" class="btn btn-link p-2 me-3" style="color: rgba(255,255,255,0.9);">
+                        <i class="fa-solid fa-moon fs-5"></i>
+                    </button>
+                    
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <div class="dropdown">
+                            <button class="btn btn-outline-info dropdown-toggle rounded-pill px-3" type="button" data-bs-toggle="dropdown">
+                                <i class="fa-solid fa-user-circle me-1"></i> @User.Identity.Name
+                                <span class="badge bg-info ms-1 small">@User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2">
+                                <li><a class="dropdown-item py-2" asp-page="/Logout"><i class="fa-solid fa-sign-out-alt me-2 text-danger"></i> Logout</a></li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <a class="btn btn-info rounded-pill px-4" asp-page="/Login">Login</a>
+                    }
+                </div>
+            </div>
         </div>
     </nav>
 
-    <!-- 🔔 Global Alerts Bar -->
-    <div id="alertsContainer" class="bg-warning-subtle border-bottom border-warning py-2 px-4"
+    <!-- ================= GLOBAL ALERT BAR ================= -->
+    <div id="alertsContainer"
+         class="bg-danger-subtle border-bottom border-danger py-2 px-4 animate__animated animate__fadeInDown"
          style="display:none;cursor:pointer;">
-        <div class="d-flex justify-content-between align-items-center">
-            <div id="alertsMessage" class="fw-semibold text-dark"></div>
-            <small class="text-dark">Click for details</small>
+        <div class="container d-flex justify-content-between align-items-center">
+            <div id="alertsMessage" class="fw-bold text-danger"></div>
+            <span class="badge bg-danger">Critical Ops Alert</span>
         </div>
     </div>
 
-    <!-- 🪧 Popup Modal for Alert Details -->
-    <div class="modal fade" id="alertsModal" tabindex="-1" aria-labelledby="alertsModalLabel" aria-hidden="true">
+    <!-- ================= ALERT MODAL ================= -->
+    <div class="modal fade" id="alertsModal" tabindex="-1">
         <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content border-warning">
                 <div class="modal-header bg-warning-subtle">
-                    <h5 class="modal-title fw-bold text-dark" id="alertsModalLabel">
-                        <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i> Active Disruptions
+                    <h5 class="modal-title fw-bold text-dark">
+                        <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>
+                        Active Disruptions
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body" id="alertsDetails">
                     <div class="text-center text-muted">Loading...</div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- ================= CONTENT ================= -->
     <div class="container mt-4">
         @RenderBody()
     </div>
 
     <footer>
-        <p>&copy; @DateTime.Now.Year FlightOps – Flight Operations Monitoring System</p>
+        &copy; @DateTime.Now.Year FlightOps – Flight Operations Monitoring System
     </footer>
 
-    <!-- 🔧 Bootstrap JS -->
+    <!-- ================= SCRIPTS ================= -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
+    <!-- SignalR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+
     <script>
-        // === Alerts fetcher ===
+        // ===== Dark Mode =====
+        const toggle = document.getElementById('darkModeToggle');
+        const icon = toggle.querySelector('i');
+
+        function applyTheme(theme) {
+            document.body.classList.toggle('dark-mode', theme === 'dark');
+            icon.className = theme === 'dark'
+                ? 'fa-solid fa-sun'
+                : 'fa-solid fa-moon';
+            
+            // Notify other components (like Charts)
+            const event = new CustomEvent('themeChanged', { detail: { theme: theme } });
+            document.dispatchEvent(event);
+        }
+
+        applyTheme(localStorage.getItem('theme') ?? 'light');
+
+        toggle.addEventListener('click', () => {
+            const theme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+            localStorage.setItem('theme', theme);
+            applyTheme(theme);
+        });
+
+        // ===== Alerts =====
         async function checkAlerts() {
             try {
                 const res = await fetch('/api/Disruptions');
+                if (!res.ok) return;
+
                 const data = await res.json();
-                const active = data.filter(d => d.severity && d.severity !== "Resolved");
-                if (active.length) {
-                    document.getElementById('alertsContainer').style.display = 'block';
-                    document.getElementById('alertsMessage').innerHTML =
-                        `<i class='fa-solid fa-triangle-exclamation text-danger me-2'></i>${active.length} active disruption${active.length > 1 ? 's' : ''}.`;
-                    window.latestAlerts = active;
-                } else document.getElementById('alertsContainer').style.display = 'none';
-            } catch (e) { console.warn('Alert fetch failed:', e); }
-        }
+                const active = data.filter(d => d.resolvedAt === null);
 
-        // === Modal open ===
-        document.getElementById('alertsContainer').addEventListener('click', () => {
-            if (!window.latestAlerts || !window.latestAlerts.length) return;
-            const list = window.latestAlerts.map(a => `
-              <div class="alert alert-warning mb-3 p-3 border border-warning rounded">
-                <div class="d-flex justify-content-between align-items-center">
-                  <div>
-                    <div class="fw-bold">${a.flightNumber ?? 'N/A'} – ${a.type}</div>
-                    <div><small>${a.description}</small></div>
-                    <div><strong>Severity:</strong> ${a.severity}</div>
-                    <div><strong>Reported:</strong> ${new Date(a.reportedAt).toLocaleString()}</div>
-                  </div>
-                  <button class="btn btn-sm btn-outline-dark ms-3" onclick="acknowledgeAlert(${a.disruptionId})">
-                    <i class="fa-solid fa-check"></i> Acknowledge
-                  </button>
-                </div>
-              </div>`).join('');
-            document.getElementById('alertsDetails').innerHTML = list;
-            new bootstrap.Modal(document.getElementById('alertsModal')).show();
-        });
-
-        // === Acknowledge handler ===
-        async function acknowledgeAlert(id) {
-            try {
-                await fetch(`/api/Disruptions/${id}/acknowledge`, { method: 'PUT' });
-                window.latestAlerts = window.latestAlerts.filter(a => a.disruptionId !== id);
-                if (!window.latestAlerts.length) {
-                    document.getElementById('alertsContainer').style.display = 'none';
-                    bootstrap.Modal.getInstance(document.getElementById('alertsModal')).hide();
-                } else {
-                    const list = window.latestAlerts.map(a => `
-                      <div class="alert alert-warning mb-3 p-3 border border-warning rounded">
-                        <div class="d-flex justify-content-between align-items-center">
-                          <div>
-                            <div class="fw-bold">${a.flightNumber ?? 'N/A'} – ${a.type}</div>
-                            <div><small>${a.description}</small></div>
-                            <div><strong>Severity:</strong> ${a.severity}</div>
-                            <div><strong>Reported:</strong> ${new Date(a.reportedAt).toLocaleString()}</div>
-                          </div>
-                          <button class="btn btn-sm btn-outline-dark ms-3" onclick="acknowledgeAlert(${a.disruptionId})">
-                            <i class="fa-solid fa-check"></i> Acknowledge
-                          </button>
-                        </div>
-                      </div>`).join('');
-                    document.getElementById('alertsDetails').innerHTML = list;
-                    checkAlerts();
+                const bar = document.getElementById('alertsContainer');
+                if (!active.length) {
+                    bar.style.display = 'none';
+                    return;
                 }
-            } catch (e) { console.error('Ack error', e); }
+
+                bar.style.display = 'block';
+                document.getElementById('alertsMessage').innerHTML =
+                    `<i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>
+                     ${active.length} active disruption${active.length > 1 ? 's' : ''}`;
+
+                window.latestAlerts = active;
+            }
+            catch { /* silent fail */ }
         }
+
+        document.getElementById('alertsContainer').onclick = () => {
+            if (!window.latestAlerts) return;
+
+            document.getElementById('alertsDetails').innerHTML =
+                window.latestAlerts.map(a => `
+                    <div class="alert alert-warning border mb-3">
+                        <strong>${a.flightNumber ?? 'N/A'} – ${a.type}</strong><br/>
+                        <small>${a.description}</small><br/>
+                        <strong>Severity:</strong> ${a.severity}<br/>
+                        <strong>Reported:</strong> ${new Date(a.reportedAt).toLocaleString()}
+                    </div>
+                `).join('');
+
+            new bootstrap.Modal('#alertsModal').show();
+        };
 
         checkAlerts();
         setInterval(checkAlerts, 60000);
-
-        // === Dark mode ===
-        const toggle = document.getElementById('darkModeToggle');
-        toggle.addEventListener('click', () => {
-            document.body.classList.toggle('dark-mode');
-            const icon = toggle.querySelector('i');
-            if (document.body.classList.contains('dark-mode')) {
-                icon.classList.replace('fa-moon', 'fa-sun');
-                localStorage.setItem('theme', 'dark');
-            } else {
-                icon.classList.replace('fa-sun', 'fa-moon');
-                localStorage.setItem('theme', 'light');
-            }
-        });
-        if (localStorage.getItem('theme') === 'dark') {
-            document.body.classList.add('dark-mode');
-            toggle.querySelector('i').classList.replace('fa-moon', 'fa-sun');
-        }
     </script>
 
-    <!-- ✅ SignalR for Live Tracker -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
-
-    <!-- ✅ Razor section placeholder for per-page scripts -->
     @RenderSection("Scripts", required: false)
 </body>
 </html>

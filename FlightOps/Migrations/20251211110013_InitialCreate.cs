@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace FlightOps.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialBaseline : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -24,7 +24,7 @@ namespace FlightOps.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK__Aircraft__F75CBC6B4EE99090", x => x.AircraftId);
+                    table.PrimaryKey("PK_Aircrafts", x => x.AircraftId);
                 });
 
             migrationBuilder.CreateTable(
@@ -32,14 +32,29 @@ namespace FlightOps.Migrations
                 columns: table => new
                 {
                     AirportCode = table.Column<string>(type: "nvarchar(5)", maxLength: 5, nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    Country = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    City = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    TimeZone = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true)
+                    Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    City = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    Country = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    TimeZone = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK__Airports__4B67735205C4EA74", x => x.AirportCode);
+                    table.PrimaryKey("PK_Airports", x => x.AirportCode);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "FixedRoutes",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    FlightNumber = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
+                    Origin = table.Column<string>(type: "nvarchar(5)", maxLength: 5, nullable: false),
+                    Destination = table.Column<string>(type: "nvarchar(5)", maxLength: 5, nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_FixedRoutes", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -50,19 +65,19 @@ namespace FlightOps.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     FlightNumber = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
                     AircraftId = table.Column<int>(type: "int", nullable: true),
-                    DepartureAirport = table.Column<string>(type: "nvarchar(5)", maxLength: 5, nullable: true),
-                    ArrivalAirport = table.Column<string>(type: "nvarchar(5)", maxLength: 5, nullable: true),
+                    DepartureAirport = table.Column<string>(type: "nvarchar(5)", maxLength: 5, nullable: false),
+                    ArrivalAirport = table.Column<string>(type: "nvarchar(5)", maxLength: 5, nullable: false),
                     ScheduledDeparture = table.Column<DateTime>(type: "datetime", nullable: true),
                     ScheduledArrival = table.Column<DateTime>(type: "datetime", nullable: true),
                     ActualDeparture = table.Column<DateTime>(type: "datetime2", nullable: true),
                     ActualArrival = table.Column<DateTime>(type: "datetime2", nullable: true),
                     Status = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
                     DelayMinutes = table.Column<int>(type: "int", nullable: true),
-                    Remarks = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    Remarks = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK__Flights__3214EC07C18BDDEB", x => x.Id);
+                    table.PrimaryKey("PK_Flights", x => x.Id);
                     table.ForeignKey(
                         name: "FK_Flights_Aircrafts_AircraftId",
                         column: x => x.AircraftId,
@@ -86,12 +101,36 @@ namespace FlightOps.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK__Disrupti__C6A629474D5B0DDF", x => x.DisruptionId);
+                    table.PrimaryKey("PK_Disruptions", x => x.DisruptionId);
                     table.ForeignKey(
-                        name: "FK__Disruptio__Fligh__619B8048",
+                        name: "FK_Disruptions_Flights",
                         column: x => x.FlightId,
                         principalTable: "Flights",
                         principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "FlightTelemetries",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    FlightId = table.Column<int>(type: "int", nullable: false),
+                    Latitude = table.Column<double>(type: "float", nullable: false),
+                    Longitude = table.Column<double>(type: "float", nullable: false),
+                    Altitude = table.Column<int>(type: "int", nullable: false),
+                    Speed = table.Column<int>(type: "int", nullable: false),
+                    LastUpdated = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_FlightTelemetries", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_FlightTelemetries_Flights_FlightId",
+                        column: x => x.FlightId,
+                        principalTable: "Flights",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(
@@ -100,9 +139,25 @@ namespace FlightOps.Migrations
                 column: "FlightId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_FixedRoutes_FlightNumber",
+                table: "FixedRoutes",
+                column: "FlightNumber",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Flights_AircraftId",
                 table: "Flights",
                 column: "AircraftId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Flights_FlightNumber",
+                table: "Flights",
+                column: "FlightNumber");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_FlightTelemetries_FlightId",
+                table: "FlightTelemetries",
+                column: "FlightId");
         }
 
         /// <inheritdoc />
@@ -113,6 +168,12 @@ namespace FlightOps.Migrations
 
             migrationBuilder.DropTable(
                 name: "Disruptions");
+
+            migrationBuilder.DropTable(
+                name: "FixedRoutes");
+
+            migrationBuilder.DropTable(
+                name: "FlightTelemetries");
 
             migrationBuilder.DropTable(
                 name: "Flights");

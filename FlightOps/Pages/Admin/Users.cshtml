@@ -1,0 +1,130 @@
+@page
+@model FlightOps.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "User Management";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0">
+            <i class="fa-solid fa-users-gear me-2 text-info"></i>USER MANAGEMENT
+        </h2>
+        <button class="btn btn-info rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#createUserModal">
+            <i class="fa-solid fa-user-plus me-2"></i>CREATE NEW USER
+        </button>
+    </div>
+
+    <div class="glass-card shadow-lg p-0 overflow-hidden">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th class="ps-4">USERNAME</th>
+                    <th>ROLE</th>
+                    <th>CREATED AT</th>
+                    <th class="text-end pe-4">ACTIONS</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model.Users)
+                {
+                    <tr>
+                        <td class="ps-4 fw-bold">@user.Username</td>
+                        <td>
+                            @if (user.Role == "Admin")
+                            {
+                                <span class="badge bg-danger">ADMIN</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-primary">USER</span>
+                            }
+                        </td>
+                        <td class="small text-muted">@user.CreatedAt.ToString("MMM dd, yyyy HH:mm")</td>
+                        <td class="text-end pe-4">
+                            @if (user.Username.ToLower() != "admin")
+                            {
+                                <form method="post" asp-page-handler="Delete" class="d-inline">
+                                    <input type="hidden" name="username" value="@user.Username" />
+                                    <button type="submit" class="btn btn-outline-danger btn-sm border-0" onclick="return confirm('Delete user @user.Username?')">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-muted small italic">System Default</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Create User Modal -->
+<div class="modal fade" id="createUserModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Create">
+                <div class="modal-header border-0 pb-0">
+                    <h5 class="modal-title fw-bold">CREATE NEW USER</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small text-uppercase fw-bold">Username</label>
+                        <input asp-for="NewUser.Username" class="form-control" required placeholder="User identifier" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-uppercase fw-bold">Password</label>
+                        <input asp-for="NewUser.Password" type="password" class="form-control" required placeholder="Security key" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-uppercase fw-bold">Assign Role</label>
+                        <select asp-for="NewUser.Role" class="form-select">
+                            <option value="User">Standard User</option>
+                            <option value="Admin">System Administrator</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">CANCEL</button>
+                    <button type="submit" class="btn btn-info rounded-pill px-4">CREATE USER</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .glass-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 20px;
+    }
+    .table { color: var(--text-main); }
+    .table td { border-bottom-color: var(--border-color); }
+    .table tr:hover { background-color: rgba(56, 189, 248, 0.05); }
+    
+    .table-dark {
+        background: var(--bg-card) !important;
+        color: var(--text-main);
+    }
+    .table-dark th {
+        background: rgba(0,0,0,0.1) !important;
+        color: var(--text-main);
+        border-bottom: 2px solid var(--border-color);
+    }
+
+    .form-control, .form-select {
+        background-color: var(--bg-body);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+    }
+    .form-control:focus, .form-select:focus {
+        background-color: var(--bg-body);
+        color: var(--text-main);
+        border-color: #38bdf8;
+    }
+</style>
